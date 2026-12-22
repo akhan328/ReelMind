@@ -45,6 +45,10 @@ function sendJson(res, status, body) {
 }
 
 async function readJson(req) {
+  // Browsers don't let other websites send this type here, so they can't add or request movies as you
+  if (!req.headers['content-type']?.startsWith('application/json')) {
+    throw new ApiError(415, 'Requests must be sent as application/json')
+  }
   let raw = ''
   for await (const chunk of req) {
     raw += chunk
