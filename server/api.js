@@ -133,6 +133,8 @@ export function createApi({ tmdbToken, seerrUrl, seerrApiKey }) {
   }
 
   return async function handleApi(req, res, next) {
+    // An address like "//" can't be parsed, and an uncaught error here would stop the whole server
+    if (!URL.canParse(req.url ?? '/', 'http://localhost')) return sendJson(res, 400, { error: 'Bad address' })
     const url = new URL(req.url ?? '/', 'http://localhost')
     if (!url.pathname.startsWith('/api/')) return next()
     try {
