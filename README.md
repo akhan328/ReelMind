@@ -188,7 +188,7 @@ Profiles are saved in `profiles.json`. The app creates it when you add the first
 
 - `id` is the TMDB movie id. It's the only field the app needs to skip a movie. The others are for the seen-movies screen.
 - `"requested": true` means the movie was requested in Seerr rather than marked **Already seen it**. Either way, it isn't suggested again.
-- You can edit the file by hand, for example to rename a profile. Do it while the app isn't running. If the file stops being valid JSON, the app says so and doesn't overwrite it.
+- You can edit the file by hand, for example to rename a profile. Do it while the app isn't running. If the file stops being valid JSON, or an entry has a mistake in it, the app says so and doesn't overwrite it.
 - ReelMind's own server saves the file, so profiles work with `npm run dev`, `npm run preview`, `npm start` and Docker. A plain static copy of `dist/` has no profile switcher.
 - Everyone who opens ReelMind sees the same profiles, so on a home server each person picks theirs once per device. The browser remembers which profile it played as last.
 
@@ -207,6 +207,7 @@ Profiles are saved in `profiles.json`. The app creates it when you add the first
 | **Watch in Jellyfin** opens the wrong address | Set **External URL** in Seerr's **Settings → Jellyfin**. |
 | "Couldn't read or save profiles.json", or the log says `Can't save profiles` | In Docker, the folder mounted at `/app/data` must be writable by user 1000: `sudo chown 1000:1000 /path/to/reelmind-data`. |
 | "profiles.json isn't valid JSON" | Someone hand-edited it and broke it. Fix the file, or delete it to start over. |
+| "profiles.json has a mistake: …" | A hand-edited entry can't be used, for example an `id` in quotes. Fix what the message names, then reload the page. |
 | No profile switcher in the top right | You're opening a static copy of `dist/`. Use `npm run dev` or `npm start`, which include ReelMind's server. |
 
 ## Scripts

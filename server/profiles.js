@@ -74,6 +74,19 @@ function cleanMovie(body) {
   return { id, title, year, poster, ...requested, seenAt: new Date().toISOString() }
 }
 
+// The first thing wrong with a hand-edited file, or null if it's fine
+function findMistake(data) {
+  if (!Array.isArray(data?.profiles)) return 'it needs a "profiles" list'
+  for (const [i, profile] of data.profiles.entries()) {
+    if (typeof profile?.name !== 'string' || !profile.name.trim()) return `profile ${i + 1} needs a "name"`
+    const seen = profile.seen ?? []
+    if (!Array.isArray(seen)) return `${profile.name}'s "seen" needs to be a list`
+    const bad = seen.findIndex((movie) => !Number.isInteger(movie?.id))
+    if (bad !== -1) return `${profile.name}'s seen movie ${bad + 1} needs an "id" that's a number, without quotes`
+  }
+  return null
+}
+
 function sameName(a, b) {
   return a.toLowerCase() === b.toLowerCase()
 }
@@ -111,15 +124,10 @@ export function createProfilesApi(file) {
       // Never overwrite a file someone may have hand-edited: say so instead
       throw new ApiError(500, `${fileName} isn't valid JSON. Fix it, or delete it to start over.`)
     }
-    const profiles = (Array.isArray(data?.profiles) ? data.profiles : [])
-      .filter((profile) => typeof profile?.name === 'string' && profile.name.trim())
-      .map((profile) => ({
-        ...profile,
-        seen: (Array.isArray(profile.seen) ? profile.seen : []).filter((movie) =>
-          Number.isInteger(movie?.id),
-        ),
-      }))
-    return { ...data, profiles }
+    // Same here: skipping a broken entry would erase it at the next save
+    const mistake = findMistake(data)
+    if (mistake) throw new ApiError(500, `${fileName} has a mistake: ${mistake}. Fix it, then reload the page.`)
+    return { ...data, profiles: data.profiles.map((p) => ({ ...p, seen: p.seen ?? [] })) }
   }
 
   async function save(data) {
