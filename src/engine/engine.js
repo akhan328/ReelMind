@@ -402,17 +402,21 @@ export function applyHardFilter(game, question, answerValue) {
 }
 
 function applyLikeMovie(game, ref, answerValue, recommendations) {
+  if (answerValue === 0) return game // "Don't know" says nothing about the [movie] either
   const boosts = { ...game.boosts }
   for (const movie of recommendations) {
-    const before = boosts[movie.id]?.amount ?? 0
-    boosts[movie.id] = { amount: before + answerValue * RECOMMENDED_BOOST, because: ref.title }
+    const before = boosts[movie.id]
+    boosts[movie.id] = {
+      amount: (before?.amount ?? 0) + answerValue * RECOMMENDED_BOOST,
+      because: answerValue > 0 ? ref.title : before?.because, // "Similar to ..." only names ones you wanted
+    }
   }
   // You probably want something *like* the [movie], not the movie itself.
   // It's not removed though: if it's still the best fit, it can win, and
   // "Already seen it" on the result screen covers the rest.
   boosts[ref.id] = {
     amount: (boosts[ref.id]?.amount ?? 0) - REFERENCE_PENALTY,
-    because: ref.title,
+    because: boosts[ref.id]?.because,
   }
 
   // On a yes, TMDB's recommendations join the pool
