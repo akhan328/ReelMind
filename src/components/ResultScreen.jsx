@@ -3,8 +3,8 @@ import { posterUrl } from '../api/tmdb.js'
 import { explainPick, rankMovies, topPicks } from '../engine/engine.js'
 import { releaseYear } from '../engine/traits.js'
 import Bubble from './Bubble.jsx'
+import EnjoyScreen from './EnjoyScreen.jsx'
 import MovieCard from './MovieCard.jsx'
-import SeerrPanel from './SeerrPanel.jsx'
 
 export default function ResultScreen({
   game,
@@ -28,13 +28,12 @@ export default function ResultScreen({
 
   if (chosen) {
     return (
-      <section className="result">
-        <p className="enjoy">Enjoy {chosen.title}! 🍿</p>
-        <SeerrPanel movie={chosen} onRequested={onRequested} />
-        <button type="button" className="answer-button wide-button" onClick={onRestart}>
-          Play again
-        </button>
-      </section>
+      <EnjoyScreen
+        movie={chosen}
+        onRequested={onRequested}
+        onRestart={onRestart}
+        onBack={() => setChosen(null)}
+      />
     )
   }
 

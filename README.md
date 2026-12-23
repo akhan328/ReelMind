@@ -33,6 +33,7 @@ A question, with the **Behind the scenes** panel open: the current top 5, the ta
 - **Not tonight:** shows the next-best movie instead, for this game only. Nothing is saved, so it can come up another day.
 - **Already seen it:** shows the next-best movie instead. If you're playing as a profile, it's saved, and that movie is never suggested to you again.
 - **Profiles:** the switcher in the top right. Pick who's watching, or add a profile (just a name, no password). Open it to see your seen movies, and **Remove** any you marked by mistake. **Delete this profile** is at the bottom of that page (it asks first). **Guest** saves nothing. See [Profiles](#profiles).
+- **Watch trailer:** after you accept a pick, opens its trailer on YouTube, if there is one.
 - **Request it (only with Seerr):** after you accept a pick, it checks whether the movie is already on your server. If it is, it links to it in Jellyfin. If not, **Request it** sends it to Seerr, which has Radarr download it. If you're playing as a profile, the movie also goes on your list, tagged **Requested**, so it isn't suggested to you again.
 - **Behind the scenes:** a panel under the game showing the current top 5, your taste profile and any filters. Handy for testing.
 - Click **ReelMind** at the top to go back to the start.
@@ -245,6 +246,7 @@ server/
   index.js              production server (npm start, Docker): the built app + the /api routes
 test/
   fixes.test.js         one test for each bug fixed so far
+  trailer.test.js       which trailer gets picked
 ```
 
 The settings that control the algorithm (question limits, how picky it is, and so on) are at the top of `src/engine/engine.js`.

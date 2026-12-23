@@ -173,6 +173,18 @@ export async function fetchRecommendations(movieId) {
   return uniqueUsable(data.results).filter((movie) => movie.vote_count >= 300)
 }
 
+// Link to a movie's trailer on YouTube, or null. In English if possible, otherwise
+// in the movie's own language (some foreign movies only have that one).
+export async function fetchTrailerUrl(movie) {
+  const data = await tmdbGet(`/movie/${movie.id}`, {
+    append_to_response: 'videos',
+    include_video_language: `en,null,${movie.original_language}`,
+  })
+  const trailers = (data.videos?.results ?? []).filter((v) => v.site === 'YouTube' && v.type === 'Trailer')
+  const trailer = trailers.find((v) => v.iso_639_1 === 'en') ?? trailers[0]
+  return trailer ? `https://www.youtube.com/watch?v=${trailer.key}` : null
+}
+
 // ---------------------------------------------------------------------------
 // Movie details: keywords, runtime, US age rating, franchise, budget.
 // Saved in the browser for a few days so repeat games need fewer calls.

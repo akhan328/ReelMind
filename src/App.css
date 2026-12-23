@@ -436,7 +436,8 @@ a {
   color: #ffb3c1;
 }
 
-a.primary-button {
+a.primary-button,
+a.answer-button {
   display: inline-block;
   text-align: center;
   text-decoration: none;
