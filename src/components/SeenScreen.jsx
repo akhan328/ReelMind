@@ -45,7 +45,7 @@ export default function SeenScreen({ profile, onRemove, onDeleteProfile, onClose
                   rel="noreferrer"
                 >
                   {thumb ? (
-                    <img className="runner-up-poster" src={thumb} alt="" />
+                    <img className="runner-up-poster" loading="lazy" src={thumb} alt="" />
                   ) : (
                     <span className="runner-up-poster poster-missing" />
                   )}
