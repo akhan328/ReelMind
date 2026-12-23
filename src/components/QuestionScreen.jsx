@@ -1,6 +1,7 @@
+import { useEffect } from 'react'
 import Bubble from './Bubble.jsx'
 
-// Button order on screen, and the value each answer feeds the algorithm
+// Button order on screen (also keys 1-5), and the value each answer feeds the algorithm
 const ANSWERS = [
   { label: 'Yes', value: 1 },
   { label: 'No', value: -1 },
@@ -14,12 +15,26 @@ export default function QuestionScreen({
   max,
   text,
   busy,
+  showing,
   onAnswer,
   canStop,
   onStop,
   canGoBack,
   onBack,
 }) {
+  useEffect(() => {
+    function onKeyDown(event) {
+      const answer = ANSWERS[event.key - 1]
+      const isShortcut = event.ctrlKey || event.altKey || event.metaKey
+      const isTyping = event.target.matches('input')
+      // repeat: holding a key down answers one question, not all of them
+      if (!answer || busy || !showing || isShortcut || isTyping || event.repeat) return
+      onAnswer(answer.value)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  })
+
   return (
     <>
       <Bubble label={`Question ${number} of up to ${max}`} thinking={busy}>
@@ -27,14 +42,18 @@ export default function QuestionScreen({
       </Bubble>
 
       <div className="answers">
-        {ANSWERS.map((answer) => (
+        {ANSWERS.map((answer, i) => (
           <button
             key={answer.label}
             type="button"
             className="answer-button"
+            aria-keyshortcuts={i + 1}
             disabled={busy}
             onClick={() => onAnswer(answer.value)}
           >
+            <kbd className="key-hint" aria-hidden="true">
+              {i + 1}
+            </kbd>
             {answer.label}
           </button>
         ))}

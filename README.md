@@ -35,6 +35,7 @@ A question, with the **Behind the scenes** panel open: the current top 5, the ta
 - **Profiles:** the switcher in the top right. Pick who's watching, or add a profile (just a name, no password). Open it to see your seen movies, and **Remove** any you marked by mistake. **Delete this profile** is at the bottom of that page (it asks first). **Guest** saves nothing. See [Profiles](#profiles).
 - **Watch trailer:** after you accept a pick, opens its trailer on YouTube, if there is one.
 - **Request it (only with Seerr):** after you accept a pick, it checks whether the movie is already on your server. If it is, it links to it in Jellyfin. If not, **Request it** sends it to Seerr, which has Radarr download it. If you're playing as a profile, the movie also goes on your list, tagged **Requested**, so it isn't suggested to you again.
+- **Keyboard and screen readers:** answer with the keys **1** to **5**, in the order on screen. Screen readers read out each new question and the final pick.
 - **Behind the scenes:** a panel under the game showing the current top 5, your taste profile and any filters. Handy for testing.
 - Click **ReelMind** at the top to go back to the start.
 

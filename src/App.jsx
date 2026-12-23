@@ -7,7 +7,9 @@ import {
   excludeMovies,
   keepGoing,
   nextQuestion,
+  rankMovies,
   shouldGuess,
+  topPicks,
 } from './engine/engine.js'
 import Bubble from './components/Bubble.jsx'
 import QuestionScreen from './components/QuestionScreen.jsx'
@@ -140,8 +142,22 @@ function App() {
     setPhase('question')
   }
 
+  // What a screen reader says when the screen changes
+  let spoken = ''
+  if (phase === 'question') spoken = `Question ${game.asked.length + 1}: ${current.text}`
+  if (phase === 'error') spoken = `Something went wrong. ${error}`
+  if (phase === 'result') {
+    const titles = topPicks(rankMovies(game)).map(({ movie }) => movie.title)
+    spoken = titles.length > 0 ? `You should watch: ${titles.join(', or ')}` : 'I ran out of movies!'
+  }
+
   return (
     <div className="app">
+      {/* Always on the page: screen readers only announce changes to something already there */}
+      <p className="sr-only" role="status">
+        {spoken}
+      </p>
+
       {profiles.available && (
         <header className="topbar">
           <ProfileMenu profiles={profiles} onOpenSeen={() => setShowSeen(true)} />
@@ -198,6 +214,7 @@ function App() {
               max={game.questionLimit}
               text={current.text}
               busy={busy}
+              showing={view === 'question'}
               onAnswer={handleAnswer}
               canStop={game.asked.length > 0}
               onStop={stopNow}
