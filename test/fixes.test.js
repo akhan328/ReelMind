@@ -22,7 +22,8 @@ import {
   refillQuery,
   scoreMovie,
 } from '../src/engine/engine.js'
-import { traitLabel } from '../src/engine/traits.js'
+import { THEME_GROUPS, traitLabel } from '../src/engine/traits.js'
+import themes from '../src/data/themes.json' with { type: 'json' }
 
 const YES = 1
 const PROBABLY = 0.5
@@ -86,6 +87,70 @@ describe('questions', () => {
       for (const id of still) assert.equal(canAsk(answers, id), true, `never asks "${id}"`)
     })
   }
+})
+
+describe('grouped questions', () => {
+  const tagged = (...names) =>
+    movie({ genre_ids: [27], details: { runtime: 0, certification: '', keywordIds: names.map((id) => Object.values(themes[id].keywords)[0]), inCollection: false, budget: 0 } })
+  const pool = [tagged('zombie'), tagged('zombie'), tagged('vampire'), tagged('heist'), tagged(), tagged()]
+  const next = (answers, menu) =>
+    nextQuestion({ ...play(pool, answers), detailsLoaded: true }, menu.map(question))?.question.id
+
+  test('a narrow question opens up only after a Yes to its group', () => {
+    assert.equal(next([['scared', YES]], ['scared', 'zombies']), undefined)
+    assert.equal(next([['scared', YES]], ['scared', 'creatures', 'zombies']), 'creatures')
+    assert.equal(next([['scared', YES], ['creatures', YES]], ['scared', 'creatures', 'zombies']), 'zombies')
+    assert.equal(next([['scared', YES], ['creatures', NO]], ['scared', 'creatures', 'zombies']), undefined)
+  })
+
+  test('a Yes to a group searches TMDB for all of its themes', () => {
+    const { params, hints } = refillQuery(play(pool, [['creatures', YES]]), question('creatures'), YES)
+    const searched = params.with_keywords.split('|').map(Number)
+    for (const id of ['monster', 'zombie', 'vampire', 'aliens']) {
+      for (const keyword of Object.values(themes[id].keywords)) assert.ok(searched.includes(keyword), `${id} ${keyword}`)
+    }
+    assert.deepEqual(hints, { 'group:creatures': 1 })
+  })
+
+  test('"scared?" comes sooner after "dark? Yes", and can still be asked without it', () => {
+    const genres = [[27], [27], [28], [28], [53], [35]].map((genre_ids) => movie({ genre_ids }))
+    const after = (value, ...menu) => nextQuestion(play(genres, [['dark', value]]), ['dark', ...menu].map(question), () => 0)?.question.id
+    assert.equal(after(YES, 'laugh', 'scared'), 'scared')
+    assert.equal(after(DONT_KNOW, 'laugh', 'scared'), 'laugh')
+    assert.equal(after(DONT_KNOW, 'scared'), 'scared')
+  })
+
+  // Without this, "dark?" and "out of this world?" crowd these out and their fans get worse picks
+  test('a No to "dark?" brings up love, comedy and "something different" sooner', () => {
+    const genres = [[10749], [35], [37], [28], [12], [16], [10751], [18]].map((genre_ids) => movie({ genre_ids }))
+    for (const id of ['love', 'laugh', 'something-different']) {
+      const after = (value) => nextQuestion(play(genres, [['dark', value]]), ['dark', 'adventure', id].map(question), () => 0)?.question.id
+      assert.equal(after(NO), id)
+      assert.equal(after(DONT_KNOW), 'adventure')
+    }
+  })
+
+  test('every parent question exists, and every theme in a group has its own question', () => {
+    const ids = questions.map((q) => q.id)
+    for (const q of questions) for (const p of [...(q.follows ?? []), ...(q.related ?? [])]) assert.ok(ids.includes(p.replace('!', '')), `${q.id} follows ${p}`)
+    for (const [group, members] of Object.entries(THEME_GROUPS)) {
+      const parent = questions.find((q) => q.traits?.[group])
+      for (const id of members) assert.ok(questions.some((q) => q.traits?.[`theme:${id}`] && q.follows?.includes(parent.id)), id)
+    }
+  })
+})
+
+test('the first questions vary more from game to game than the later ones', () => {
+  const pool = [[16, 35], [27, 53], [28, 878], [18, 10749], [35, 10751], [12, 14], [80, 9648], [18, 36]].flatMap((genre_ids) =>
+    [1985, 2005, 2018].map((year) => movie({ genre_ids, release_date: `${year}-01-01` })),
+  )
+  const broad = questions.filter((q) => q.tier <= 2 && !q.slot) // open all along, so only the random pick changes
+  const possible = (answers) => {
+    const game = play(pool, answers)
+    return new Set(Array.from({ length: 50 }, (_, i) => nextQuestion(game, broad, () => i / 50).question.id)).size
+  }
+  const start = [['trending', DONT_KNOW], ['cult', DONT_KNOW]]
+  assert.ok(possible(start) > possible([...start, ['blockbuster', DONT_KNOW]]))
 })
 
 test('searches use only the years that fit every era answer', () => {

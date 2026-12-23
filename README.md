@@ -18,7 +18,7 @@ Seerr is optional either way. Without it, everything works except **Request it**
 1. **Start:** it pulls about 200 movies from TMDB, a mix of well-known movies, popular-right-now movies and hidden gems. The mix is random, so every game is different.
 2. **Questions:** you answer with **Yes**, **No**, **Don't know**, **Probably** or **Probably not**.
 3. **Scoring:** every answer adds to a taste profile (genres, mood, era, length, age rating, how the public sees the movie, themes like "heist" or "time travel"). Every movie is scored against that profile.
-4. **Choosing the next question:** it asks whatever best splits the movies at the top of the ranking. Questions go from broad ("animated?") to narrow ("found-footage horror?"). Narrow follow-ups only come up after a Yes to their parent question, so "zombies?" only gets asked after "Do you want to be scared?".
+4. **Choosing the next question:** it asks whatever best splits the movies at the top of the ranking. Questions go from broad ("animated?") to narrow ("found-footage horror?"). Narrow follow-ups only come up after a Yes to their parent question: "Do you want to be scared?" can lead to "Do you want creatures, like monsters, zombies, vampires or aliens?", and only a Yes to that leads to "Do you want zombies?".
 5. **Pulling more movies:** a Yes to something specific (a genre, theme, decade or language) pulls more matching movies from TMDB. For the top contenders it also loads keywords, runtime and age rating.
 6. **The pick:** usually after 7 to 15 questions, it shows its pick with the poster, rating, runtime, a summary, why it was picked, and a few runner-ups.
 

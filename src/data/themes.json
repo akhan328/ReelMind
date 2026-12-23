@@ -190,5 +190,13 @@
   "music": {
     "label": "Musicians & bands",
     "keywords": { "musician": 4048, "rock band": 18001, "music": 283297, "singer": 10229, "concert": 6029, "band": 311916, "hip-hop": 898, "jazz": 1416, "rock 'n' roll": 578 }
+  },
+  "musical": {
+    "label": "Musical",
+    "keywords": { "musical": 4344 }
+  },
+  "ww2": {
+    "label": "World War II",
+    "keywords": { "world war ii": 1956, "nazi": 2652 }
   }
 }

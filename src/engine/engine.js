@@ -10,6 +10,7 @@
 
 import {
   GENRE_GROUPS,
+  THEME_GROUPS,
   addTraits,
   isDetailTrait,
   releaseYear,
@@ -37,7 +38,9 @@ const NARROW_SHARE_FLOOR = 0.08 // stand-alone narrow questions (nothing says th
 const FOLLOW_UP_BONUS = 0.1 // follow-up whose parent got a Yes at some point
 const FRESH_FOLLOW_UP_BONUS = 0.3 // ...or within the last FRESH_WINDOW questions
 const FRESH_WINDOW = 2
-const CLOSE_ENOUGH = 0.2 // pick randomly among questions this close to the best
+const OPENING = 3 // the first few questions are picked more loosely, so games don't all start the same way
+const CLOSE_ENOUGH_OPENING = 0.2 // pick randomly among questions this close to the best...
+const CLOSE_ENOUGH = 0.05 // ...and after the opening, only among the very best
 const DONT_KNOW_PENALTY = 0.35 // per extra "Don't know" to one kind of question (era, length...)
 const SIMILAR_WEIGHT = 0.6 // "like [movie]": weight per genre that movie has
 const SIMILAR_THEME_WEIGHT = 0.5 // ...and per theme it has (smaller: themes are narrower)
@@ -92,9 +95,9 @@ export function candidates(game) {
   )
 }
 
-export function scoreMovie(game, movie) {
+export function scoreMovie(game, movie, profile = Object.entries(game.profile)) {
   let score = game.boosts[movie.id]?.amount ?? 0
-  for (const [trait, weight] of Object.entries(game.profile)) {
+  for (const [trait, weight] of profile) {
     score += weight * (2 * (movie.traits[trait] ?? 0.5) - 1)
   }
   return score
@@ -105,10 +108,20 @@ function quality(movie) {
   return (movie.vote_average / 10) * Math.min(1, Math.log10(movie.vote_count + 1) / 4)
 }
 
+// Remembered per game state (they never change once made), since every step needs it several times
+const rankings = new WeakMap()
 export function rankMovies(game) {
-  return candidates(game)
-    .map((movie) => ({ movie, score: scoreMovie(game, movie) }))
-    .sort((a, b) => b.score + 0.1 * quality(b.movie) - (a.score + 0.1 * quality(a.movie)))
+  if (!rankings.has(game)) {
+    const profile = Object.entries(game.profile)
+    const ranked = candidates(game)
+      .map((movie) => {
+        const score = scoreMovie(game, movie, profile)
+        return { movie, score, order: score + 0.1 * quality(movie) }
+      })
+      .sort((a, b) => b.order - a.order)
+    rankings.set(game, ranked)
+  }
+  return rankings.get(game)
 }
 
 // The best picks from a ranking: just #1 if it's clearly ahead, or up to
@@ -145,12 +158,16 @@ function likeWeight(trait) {
 
 // The genres and themes a movie has, with their weights. Themes come from the
 // details call, which the [movie] has: it's picked from the top 15.
+// Remembered per movie: every question compares the whole pool to the [movie].
+const likeTraitsOf = new WeakMap()
 function likeTraits(movie) {
-  return Object.fromEntries(
-    Object.entries(movie.traits)
+  if (!likeTraitsOf.has(movie)) {
+    const traits = Object.entries(movie.traits)
       .filter(([trait, value]) => value >= 0.5 && likeWeight(trait) > 0)
-      .map(([trait]) => [trait, likeWeight(trait)]),
-  )
+      .map(([trait]) => [trait, likeWeight(trait)])
+    likeTraitsOf.set(movie, Object.fromEntries(traits))
+  }
+  return likeTraitsOf.get(movie)
 }
 
 // Share of their genres and themes two movies have in common, by weight:
@@ -194,14 +211,16 @@ function needsDetails(question) {
 // Follow-ups need the right answer to at least one parent question:
 //   "recent"   a Yes / Probably to "recent"
 //   "!recent"  a No / Probably not to "recent" (e.g. "2000s?" after "recent? No")
+// "related" works the same but is optional: "scared?" comes sooner after "dark? Yes",
+// and can still be asked without it.
 // Returns the most recent matching parent and how many questions ago it was.
 function latestParent(game, question) {
-  if (!question.follows) return null
+  const parents = question.follows ?? question.related
+  if (!parents) return null
   for (let i = game.asked.length - 1; i >= 0; i--) {
     const { id, answer } = game.asked[i]
     const matches =
-      (answer > 0 && question.follows.includes(id)) ||
-      (answer < 0 && question.follows.includes(`!${id}`))
+      (answer > 0 && parents.includes(id)) || (answer < 0 && parents.includes(`!${id}`))
     if (matches) return { id, ago: game.asked.length - i }
   }
   return null
@@ -354,7 +373,8 @@ export function nextQuestion(game, questions, random = Math.random) {
 
   // Random pick among the near-best questions, so games don't all go the same way
   const topValue = Math.max(...options.map((o) => o.value))
-  const closeOnes = options.filter((o) => o.value >= topValue - CLOSE_ENOUGH)
+  const closeEnough = game.asked.length < OPENING ? CLOSE_ENOUGH_OPENING : CLOSE_ENOUGH
+  const closeOnes = options.filter((o) => o.value >= topValue - closeEnough)
   const best = closeOnes[Math.floor(random() * closeOnes.length)]
   return withText(best.question, best.ref)
 }
@@ -473,8 +493,8 @@ export function refillQuery(game, question, answerValue) {
     genres.add(trait.slice('genre:'.length))
   } else if (GENRE_GROUPS[trait]) {
     anyGenre = GENRE_GROUPS[trait]
-  } else if (trait.startsWith('theme:')) {
-    params.with_keywords = themeKeywordIds(trait.slice('theme:'.length)).join('|')
+  } else if (trait.startsWith('theme:') || THEME_GROUPS[trait]) {
+    params.with_keywords = themeKeywordIds(trait).join('|')
     hints[trait] = 1
   } else if (trait === 'format:anime') {
     genres.add('16')
@@ -549,7 +569,7 @@ export function addMovies(game, movies, hints = {}) {
   const found = new Map(movies.map((movie) => [movie.id, movie]))
   const pool = game.pool.map((movie) =>
     found.has(movie.id) && !movie.details
-      ? { ...movie, hints: { ...movie.hints, ...hints } }
+      ? { ...movie, hints: { ...movie.hints, ...hints }, traits: null }
       : movie,
   )
   const known = new Set(game.pool.map((movie) => movie.id))
@@ -569,7 +589,7 @@ export function missingDetails(game, count) {
 
 export function attachDetails(game, detailsById) {
   const pool = game.pool.map((movie) =>
-    detailsById[movie.id] ? { ...movie, details: detailsById[movie.id] } : movie,
+    detailsById[movie.id] ? { ...movie, details: detailsById[movie.id], traits: null } : movie,
   )
   return { ...game, pool: addTraits(pool, game.trendingCutoff), detailsLoaded: true }
 }

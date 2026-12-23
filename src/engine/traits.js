@@ -29,10 +29,24 @@ export const GENRES = {
 const LANGUAGES = { ko: 'Korean', ja: 'Japanese', fr: 'French', es: 'Spanish', hi: 'Hindi' }
 
 // Genre groups: one trait that's 1 if a movie has ANY of these genres.
-// Used for "something different?", which opens up genres that are too rare
-// in the pool to be asked about on their own.
+// "Something different?" opens up genres that are too rare in the pool to be
+// asked about on their own. The other two find the right corner in one question.
 export const GENRE_GROUPS = {
   'group:different': [37, 10752, 10402, 36], // Western, War, Music, History
+  'group:dark': [27, 53, 80, 9648], // Horror, Thriller, Crime, Mystery
+  'group:otherworldly': [878, 14], // Science Fiction, Fantasy
+}
+
+// Theme groups: the same for themes. Asking about each narrow theme takes too many
+// questions, so one question covers a few, and a Yes opens up the single ones.
+export const THEME_GROUPS = {
+  'group:creatures': ['monster', 'zombie', 'vampire', 'aliens'],
+  'group:killers': ['slasher', 'serialKiller', 'psychological'],
+  'group:youth': ['comingOfAge', 'highSchool', 'friendship'],
+  'group:underworld': ['heist', 'gangster', 'prison', 'revenge'],
+  'group:cases': ['detective', 'courtroom', 'spy'],
+  'group:future': ['space', 'ai', 'dystopia', 'timeTravel'],
+  'group:magical': ['magic', 'creatures', 'fairyTale', 'mythology'],
 }
 
 const DECADES = {
@@ -68,6 +82,15 @@ const LABELS = {
   'lang:foreign': ['Not in English', 'In English'],
   'format:anime': ['Anime', 'Not anime'],
   'group:different': ['Western, war, music or history', 'No western, war, music or history'],
+  'group:dark': ['Dark', 'Nothing dark'],
+  'group:otherworldly': ['Sci-fi or fantasy', 'No sci-fi or fantasy'],
+  'group:creatures': ['Creatures', 'No creatures'],
+  'group:killers': ['Killers & twisted minds', 'No killers'],
+  'group:youth': ['Growing up & friendship', 'Not about growing up'],
+  'group:underworld': ['Criminal underworld', 'No criminal underworld'],
+  'group:cases': ['Detectives, spies & lawyers', 'No detectives, spies or lawyers'],
+  'group:future': ['Space & the future', 'No space or future'],
+  'group:magical': ['Magical world', 'No magical world'],
   'length:short': ['Under 100 minutes', 'Not too short'],
   'length:under2h': ['Under 2 hours', '2 hours or more'],
   'length:long': ['Long epic', 'Not too long'],
@@ -96,12 +119,13 @@ export function traitLabel(trait, wanted = true) {
 
 // Traits that need the extra "details" call (keywords, runtime, age rating...)
 export function isDetailTrait(trait) {
-  return /^(theme:|length:|rating:|budget:|franchise$)/.test(trait)
+  return /^(theme:|length:|rating:|budget:|franchise$)/.test(trait) || trait in THEME_GROUPS
 }
 
-// TMDB keyword ids for a theme, used to pull more matching movies
-export function themeKeywordIds(themeId) {
-  return Object.values(THEMES[themeId]?.keywords ?? {})
+// TMDB keyword ids for a theme or a theme group, used to pull more matching movies
+export function themeKeywordIds(trait) {
+  const themes = THEME_GROUPS[trait] ?? [trait.slice('theme:'.length)]
+  return themes.flatMap((id) => Object.values(THEMES[id]?.keywords ?? {}))
 }
 
 export function releaseYear(movie) {
@@ -199,6 +223,9 @@ function movieTraits(movie, trendingCutoff) {
   for (const [id, keywords] of Object.entries(THEME_KEYWORDS)) {
     traits[`theme:${id}`] = keywordIds.some((k) => keywords.has(k)) ? 1 : 0
   }
+  for (const [group, themes] of Object.entries(THEME_GROUPS)) {
+    traits[group] = themes.some((id) => traits[`theme:${id}`] === 1) ? 1 : 0
+  }
 
   // Hints: traits we already know from how the movie was found
   // (e.g. it came from a "zombie" search), used until details load
@@ -216,8 +243,8 @@ export function trendingCutoffFor(movies) {
   return sorted[Math.floor(TRENDING_PERCENTILE * (sorted.length - 1))]
 }
 
-// Adds a `traits` object to every movie. Run it again when a movie gets its
-// details or hints, so those traits fill in.
+// Adds a `traits` object to every movie that has none. When a movie gets its
+// details or hints, clear its `traits` and run it again, so those fill in.
 export function addTraits(movies, trendingCutoff = trendingCutoffFor(movies)) {
-  return movies.map((movie) => ({ ...movie, traits: movieTraits(movie, trendingCutoff) }))
+  return movies.map((movie) => (movie.traits ? movie : { ...movie, traits: movieTraits(movie, trendingCutoff) }))
 }
