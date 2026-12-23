@@ -520,23 +520,16 @@ export function refillQuery(game, question, answerValue) {
   )
   if (disliked.length > 0) sharp.without_genres = disliked.join('|')
 
-  const answerIsEra = Boolean(ERA_DATES[trait])
-  if (!answerIsEra) {
-    const [era] = strongIds(game.profile, 'era:', (w) => w >= STRONG_ANSWER)
-    if (ERA_DATES[`era:${era}`]) {
-      const [from, to] = ERA_DATES[`era:${era}`]
-      if (from) sharp['primary_release_date.gte'] = from
-      if (to) sharp['primary_release_date.lte'] = to
-    } else {
-      // No era you wanted, but maybe ones you ruled out
-      if ((game.profile['era:recent'] ?? 0) <= -STRONG_ANSWER) {
-        sharp['primary_release_date.lte'] = '2014-12-31'
-      }
-      if ((game.profile['era:classic'] ?? 0) <= -STRONG_ANSWER) {
-        sharp['primary_release_date.gte'] = '1990-01-01'
-      }
-    }
-  }
+  // Only the years that fit all your era answers: "classic? Yes" + "80s? Yes" is the 80s,
+  // "recent? No" + "2010s? Yes" is 2010-2014
+  const eras = strongIds(game.profile, 'era:', (w) => w >= STRONG_ANSWER).map((id) => ERA_DATES[`era:${id}`])
+  if (ERA_DATES[trait]) eras.push(ERA_DATES[trait])
+  if (game.profile['era:recent'] <= -STRONG_ANSWER) eras.push([null, '2014-12-31'])
+  if (game.profile['era:classic'] <= -STRONG_ANSWER) eras.push(['1990-01-01', null])
+  const from = eras.map(([first]) => first).filter(Boolean).sort().at(-1)
+  const to = eras.map(([, last]) => last).filter(Boolean).sort()[0]
+  if (from) sharp['primary_release_date.gte'] = from
+  if (to) sharp['primary_release_date.lte'] = to
 
   const isSharper = JSON.stringify(sharp) !== JSON.stringify(basic)
   return { params: sharp, fallback: isSharper ? basic : null, hints }
