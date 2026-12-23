@@ -240,6 +240,7 @@ src/
 server/
   api.js                the /api routes: TMDB and Seerr, with the keys added server-side
   profiles.js           the /api/profiles routes: reads and writes profiles.json
+  http.js               shared by both: reading requests, sending replies and errors
   index.js              production server (npm start, Docker): the built app + the /api routes
 test/
   fixes.test.js         one test for each bug fixed so far

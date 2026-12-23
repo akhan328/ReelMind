@@ -5,6 +5,8 @@
 //   GET  /api/seerr/movie/:tmdbId    is the movie on your server, requested, or neither?
 //   POST /api/seerr/request          { tmdbId }: request it in Seerr
 
+import { ApiError, readJson, sendJson } from './http.js'
+
 const TMDB_BASE = 'https://api.themoviedb.org/3'
 const TIMEOUT_MS = 15_000
 
@@ -28,36 +30,6 @@ export function settingsFrom(env) {
     tmdbToken: (env.TMDB_TOKEN || env.VITE_TMDB_TOKEN || '').trim(), // the old name still works
     seerrUrl: (env.SEERR_URL || '').trim().replace(/\/+$/, ''),
     seerrApiKey: (env.SEERR_API_KEY || '').trim(),
-  }
-}
-
-// An error whose message is fine to show in the app
-class ApiError extends Error {
-  constructor(status, message) {
-    super(message)
-    this.status = status
-  }
-}
-
-function sendJson(res, status, body) {
-  res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' })
-  res.end(JSON.stringify(body))
-}
-
-async function readJson(req) {
-  // Browsers don't let other websites send this type here, so they can't add or request movies as you
-  if (!req.headers['content-type']?.startsWith('application/json')) {
-    throw new ApiError(415, 'Requests must be sent as application/json')
-  }
-  let raw = ''
-  for await (const chunk of req) {
-    raw += chunk
-    if (raw.length > 10_000) throw new ApiError(413, 'Request too big')
-  }
-  try {
-    return JSON.parse(raw || '{}')
-  } catch {
-    throw new ApiError(400, 'Request body must be JSON')
   }
 }
 
