@@ -32,7 +32,7 @@
   { "id": "trending", "tier": 3, "text": "Do you want something people are talking about right now?", "traits": { "perception:trending": 1 } },
   { "id": "short", "tier": 3, "text": "Do you want something short, under 100 minutes?", "traits": { "length:short": 1 } },
   { "id": "long", "tier": 3, "text": "Do you want a long epic (2h20 or more)?", "traits": { "length:long": 1 } },
-  { "id": "grown-up", "tier": 3, "text": "Do you want something made for grown-ups (rated R)?", "traits": { "rating:adult": 1 } },
+  { "id": "grown-up", "tier": 3, "hard": "no", "text": "Do you want something made for grown-ups (rated R)?", "traits": { "rating:adult": 1 } },
   { "id": "franchise", "tier": 3, "text": "Do you want a movie that's part of a series or franchise?", "traits": { "franchise": 1 } },
   { "id": "blockbuster", "tier": 3, "text": "Do you want a big-budget blockbuster?", "traits": { "budget:big": 1 } },
   { "id": "70s", "tier": 3, "follows": ["classic"], "text": "Do you want something from the 70s?", "traits": { "era:70s": 1 } },

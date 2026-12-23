@@ -87,7 +87,8 @@ export function candidates(game) {
   return game.pool.filter(
     (movie) =>
       !excluded.has(movie.id) &&
-      game.hardFilters.every((f) => movie.traits[f.trait] >= 0.5 === f.wanted),
+      // 0.5 = unknown (like a missing age rating): a No only removes movies known to have it
+      game.hardFilters.every((f) => (f.wanted ? movie.traits[f.trait] >= 0.5 : movie.traits[f.trait] < 1)),
   )
 }
 
@@ -387,12 +388,13 @@ export function applyAnswer(game, current, answerValue, recommendations = []) {
   return { ...next, profile: addToProfile(next.profile, question.traits, answerValue) }
 }
 
-// Hard questions: a plain Yes / No removes movies that don't fit.
+// Hard questions: a plain Yes / No removes movies that don't fit ("hard": "no" = only a No does).
 // Run this AFTER pulling more movies for the answer, so the safety net counts
 // them. Otherwise "Korean? Yes" with only 3 Korean movies in the pool would be
 // treated as a soft answer even though the refill just added 40 more.
 export function applyHardFilter(game, question, answerValue) {
   if (!question.hard || Math.abs(answerValue) !== 1) return game
+  if (question.hard === 'no' && answerValue > 0) return game
   const filtered = {
     ...game,
     hardFilters: [...game.hardFilters, { trait: mainTrait(question), wanted: answerValue > 0 }],
