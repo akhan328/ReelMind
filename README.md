@@ -11,7 +11,7 @@ This is a personal hobby project, open source under the [MIT license](#license).
 
 Seerr is optional either way. Without it, everything works except **Request it**, which just doesn't appear.
 
-![ReelMind's pick: Batman Begins, with why it was picked, the buttons to accept it or keep going, and three runner-ups](docs/screenshots/result.png)
+![ReelMind's pick: Tenet, with why it was picked, the buttons to accept it, skip it or keep going, and three runner-ups](docs/screenshots/result.png)
 
 ## How it works
 
@@ -24,7 +24,7 @@ Seerr is optional either way. Without it, everything works except **Request it**
 
 A question, with the **Behind the scenes** panel open: the current top 5, the taste profile built from the answers so far, and a hard filter from a plain "No" to a foreign-language question.
 
-![Question 6: "Do you want to watch a movie like Aladdin (1992)?" with the five answer buttons, and the Behind the scenes panel showing the top 5, the taste profile and a hard filter](docs/screenshots/question.png)
+![Question 8: "Do you want to watch a movie like Harry Potter and the Chamber of Secrets (2002)?" with the five answer buttons and their keys, and the Behind the scenes panel showing the top 5, the taste profile and a hard filter](docs/screenshots/question.png)
 
 ## Features
 
