@@ -212,9 +212,11 @@ function saveDetailsSoon() {
 
 function compactDetails(data) {
   const us = data.release_dates?.results?.find((r) => r.iso_3166_1 === 'US')
+  const ratings = us?.release_dates?.map((d) => d.certification).filter(Boolean) ?? []
   return {
     runtime: data.runtime || 0,
-    certification: us?.release_dates?.map((d) => d.certification).find(Boolean) ?? '',
+    // NR = not rated, often a festival or video release of a movie that does have a rating
+    certification: ratings.find((r) => r !== 'NR') ?? ratings[0] ?? '',
     keywordIds: data.keywords?.keywords?.map((k) => k.id) ?? [],
     inCollection: Boolean(data.belongs_to_collection),
     budget: data.budget || 0,
