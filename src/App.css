@@ -393,6 +393,11 @@ a {
   gap: 10px;
 }
 
+/* A button left alone on the last row fills it */
+.result-actions > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
 .enjoy {
   margin: 0;
   font-size: 1.3rem;

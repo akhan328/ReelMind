@@ -8,6 +8,7 @@ import SeerrPanel from './SeerrPanel.jsx'
 
 export default function ResultScreen({
   game,
+  onSkip,
   onSeen,
   onRequested,
   onRestart,
@@ -70,6 +71,9 @@ export default function ResultScreen({
               <button type="button" className="small-button" onClick={() => setChosen(movie)}>
                 This one!
               </button>
+              <button type="button" className="small-button" onClick={() => onSkip(movie)}>
+                Not tonight
+              </button>
               <button type="button" className="small-button" onClick={() => onSeen(movie)}>
                 Seen it
               </button>
@@ -87,6 +91,13 @@ export default function ResultScreen({
               onClick={() => setChosen(picks[0].movie)}
             >
               Sounds good!
+            </button>
+            <button
+              type="button"
+              className="answer-button"
+              onClick={() => onSkip(picks[0].movie)}
+            >
+              Not tonight
             </button>
             <button
               type="button"

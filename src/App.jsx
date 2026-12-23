@@ -116,6 +116,12 @@ function App() {
     profiles.markSeen(movie)
   }
 
+  // "Not tonight": gone from this game only, nothing is saved. Back brings it back.
+  function skipMovie(movie) {
+    remember()
+    setGame(excludeMovies(game, [movie.id]))
+  }
+
   // Show the best pick so far without answering more questions
   function stopNow() {
     remember()
@@ -203,6 +209,7 @@ function App() {
           {phase === 'result' && (
             <ResultScreen
               game={game}
+              onSkip={skipMovie}
               onSeen={markSeen}
               onRequested={(movie) => profiles.markSeen(movie, { requested: true })}
               onRestart={startGame}
