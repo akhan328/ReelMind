@@ -61,6 +61,8 @@ function cleanName(name) {
   }
   // oxlint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f]/.test(cleaned)) throw new ApiError(400, "That name has characters that can't be used.")
+  // In a web address these mean "this folder" and "the folder above", so the profile could never be opened
+  if (cleaned === '.' || cleaned === '..') throw new ApiError(400, "That name can't be used.")
   return cleaned
 }
 
