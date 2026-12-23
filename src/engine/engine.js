@@ -225,6 +225,34 @@ function dontKnowsByKind(game, questions) {
   return counts
 }
 
+// Already answered by an earlier plain Yes / No, because no movie fits both: "anime?"
+// after "animated? No", "Hindi?" after "Spanish? Yes", "classic?" after "recent? Yes"
+function isSettled(profile, question) {
+  const trait = mainTrait(question)
+  const yes = (t) => profile[t] >= STRONG_ANSWER
+  const no = (t) => profile[t] <= -STRONG_ANSWER
+
+  if (ERA_DATES[trait]) {
+    const [from, to] = ERA_DATES[trait]
+    return Object.entries(ERA_DATES).some(
+      ([era, [start, end]]) =>
+        yes(era) && ((end ?? '9999') < (from ?? '') || (start ?? '') > (to ?? '9999')),
+    )
+  }
+
+  const anime = trait === 'format:anime'
+  if (trait === 'lang:foreign' || trait === 'genre:16') return yes('format:anime')
+  const language = anime ? 'ja' : /^lang:([a-z]{2})$/.exec(trait)?.[1]
+  if (!language) return false
+  return (
+    no('lang:foreign') ||
+    no(`lang:${language}`) ||
+    (anime && no('genre:16')) ||
+    (language !== 'ja' && yes('format:anime')) ||
+    strongIds(profile, 'lang:', (w) => w >= STRONG_ANSWER).some((id) => id !== 'foreign' && id !== language)
+  )
+}
+
 // A well-known movie from near the top of the current ranking. Skips the top
 // 3 so the question compares against a close alternative, and the [movie]
 // penalty doesn't land on the current front-runners.
@@ -279,6 +307,7 @@ export function nextQuestion(game, questions, random = Math.random) {
   const options = []
   for (const question of questions) {
     if ((game.askCounts[question.id] ?? 0) >= (question.repeat ?? 1)) continue
+    if (isSettled(game.profile, question)) continue
     const parent = latestParent(game, question)
     if (question.follows && !parent) continue
     const fresh = parent !== null && parent.ago <= FRESH_WINDOW
