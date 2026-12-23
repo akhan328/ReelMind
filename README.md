@@ -219,6 +219,7 @@ Profiles are saved in `profiles.json`. The app creates it when you add the first
 | `npm start` | Serve the built app and its API, at port 4173 (run `npm run build` first) |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | Check the code with oxlint |
+| `npm test` | Check that the bugs fixed so far haven't come back |
 
 ## Project layout
 
@@ -240,6 +241,8 @@ server/
   api.js                the /api routes: TMDB and Seerr, with the keys added server-side
   profiles.js           the /api/profiles routes: reads and writes profiles.json
   index.js              production server (npm start, Docker): the built app + the /api routes
+test/
+  fixes.test.js         one test for each bug fixed so far
 ```
 
 The settings that control the algorithm (question limits, how picky it is, and so on) are at the top of `src/engine/engine.js`.

@@ -2,7 +2,7 @@
 // Every trait is a number from 0 (doesn't have it) to 1 (fully has it).
 // 0.5 means "unknown / in between", which counts for nothing either way.
 
-import THEMES from '../data/themes.json'
+import THEMES from '../data/themes.json' with { type: 'json' }
 
 export const GENRES = {
   28: 'Action',
