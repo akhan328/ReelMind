@@ -22,6 +22,7 @@ import {
   refillQuery,
   scoreMovie,
 } from '../src/engine/engine.js'
+import { traitLabel } from '../src/engine/traits.js'
 
 const YES = 1
 const PROBABLY = 0.5
@@ -117,6 +118,11 @@ describe('"like [movie]"', () => {
     const game = play([liked, pick], [['like-movie', DONT_KNOW, liked]])
     for (const m of [liked, pick]) assert.equal(scoreMovie(game, inPool(game, m)), scoreMovie(start, inPool(start, m)))
   })
+})
+
+test('no two reasons on the result screen have the same name', () => {
+  const labels = Object.keys(newGame([movie()]).pool[0].traits).map((trait) => traitLabel(trait))
+  assert.deepEqual(labels.filter((label, i) => labels.indexOf(label) !== i), [])
 })
 
 describe('age ratings', () => {
