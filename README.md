@@ -11,7 +11,7 @@ This is a personal hobby project, open source under the [MIT license](#license).
 
 Seerr is optional either way. Without it, everything works except **Request it**, which just doesn't appear.
 
-![ReelMind's pick: Tenet, with why it was picked, the buttons to accept it, skip it or keep going, and three runner-ups](docs/screenshots/result.png)
+![ReelMind's pick: X-Men: Days of Future Past, with why it was picked, the buttons to accept it, skip it or keep going, and three runner-ups](docs/screenshots/result.png)
 
 ## How it works
 

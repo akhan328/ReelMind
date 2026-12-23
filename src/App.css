@@ -277,6 +277,7 @@ a {
 .result-card {
   width: 100%;
   display: flex;
+  align-items: flex-start; /* or a long description stretches the poster and cuts off its sides */
   gap: 20px;
   padding: 20px;
   text-align: left;

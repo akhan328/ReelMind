@@ -47,9 +47,11 @@ export default function DebugPanel({ game }) {
         <>
           <h3>Hard filters</h3>
           <ul>
-            {game.hardFilters.map((filter) => (
-              <li key={filter.trait}>{traitLabel(filter.trait, filter.wanted)} only</li>
-            ))}
+            {game.hardFilters.map((filter) => {
+              const label = traitLabel(filter.trait, filter.wanted)
+              // "Animation only", but "No Animation" and "Not rated R"
+              return <li key={filter.trait}>{/^Not? /.test(label) ? label : `${label} only`}</li>
+            })}
           </ul>
         </>
       )}
