@@ -8,7 +8,8 @@
 //   PORT            default 4173
 //   PROFILES_FILE   where profiles are saved (default: profiles.json in the project folder)
 
-import { accessSync, constants, createReadStream, existsSync, statSync } from 'node:fs'
+import { accessSync, constants, existsSync, statSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -43,7 +44,7 @@ function isFile(file) {
 }
 
 // A file from dist/, or index.html for anything else (it's a one-page app)
-function serveStatic(req, res) {
+async function serveStatic(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, { allow: 'GET, HEAD' })
     return res.end()
@@ -58,6 +59,15 @@ function serveStatic(req, res) {
   let file = path.join(dist, pathname)
   if (!file.startsWith(dist + path.sep) || !isFile(file)) file = path.join(dist, 'index.html')
 
+  let body
+  try {
+    body = await readFile(file)
+  } catch {
+    // `npm run build` empties dist/ for a moment
+    res.writeHead(503, { 'content-type': 'text/plain; charset=utf-8', 'retry-after': '5' })
+    return res.end('ReelMind is being updated. Try again in a moment.')
+  }
+
   res.writeHead(200, {
     'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream',
     // Built assets have a hash in their name, so they never change
@@ -65,8 +75,7 @@ function serveStatic(req, res) {
       ? 'public, max-age=31536000, immutable'
       : 'no-cache',
   })
-  if (req.method === 'HEAD') return res.end()
-  createReadStream(file).pipe(res)
+  res.end(req.method === 'HEAD' ? undefined : body)
 }
 
 if (!isFile(path.join(dist, 'index.html'))) {
