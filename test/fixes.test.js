@@ -167,6 +167,37 @@ describe('age ratings', () => {
   })
 })
 
+describe('length', () => {
+  const lasting = (runtime) => movie({ details: { runtime, certification: '', keywordIds: [], inCollection: false, budget: 0 } })
+  // 0 = TMDB doesn't know how long it is
+  const pool = [90, 119, 120, 150, 0].flatMap((runtime) => [lasting(runtime), lasting(runtime), lasting(runtime)])
+  const lengths = (game) => [...new Set(candidates(game).map((m) => m.details.runtime))]
+
+  test('a plain Yes to "under 2 hours?" removes longer movies, any other answer keeps them', () => {
+    assert.deepEqual(lengths(play(pool, [['under-2h', YES]])), [90, 119, 0])
+    for (const value of [PROBABLY, DONT_KNOW, PROBABLY_NOT, NO]) {
+      assert.equal(candidates(play(pool, [['under-2h', value]])).length, pool.length)
+    }
+  })
+
+  test('a No to "under 2 hours?" doesn\'t favor long movies: it often means "I don\'t mind"', () => {
+    for (const value of [NO, PROBABLY_NOT]) {
+      const game = play(pool, [['under-2h', value]])
+      assert.deepEqual([...new Set(game.pool.map((m) => scoreMovie(game, m)))], [0])
+    }
+  })
+
+  test('the other length questions only follow an answer they fit', () => {
+    const next = (...answers) => {
+      const game = { ...play(pool, answers), detailsLoaded: true }
+      return nextQuestion(game, ['under-2h', 'short', 'long'].map(question))?.question.id
+    }
+    assert.equal(next(['under-2h', YES]), 'short')
+    assert.equal(next(['under-2h', NO]), 'long')
+    assert.equal(next(['under-2h', DONT_KNOW]), undefined)
+  })
+})
+
 // Runs a copy of the real server in a temporary folder, so your own
 // profiles, settings and built app are never touched
 describe('server', () => {

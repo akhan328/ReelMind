@@ -69,6 +69,7 @@ const LABELS = {
   'format:anime': ['Anime', 'Not anime'],
   'group:different': ['Western, war, music or history', 'No western, war, music or history'],
   'length:short': ['Under 100 minutes', 'Not too short'],
+  'length:under2h': ['Under 2 hours', '2 hours or more'],
   'length:long': ['Long epic', 'Not too long'],
   'rating:adult': ['Rated R', 'Not rated R'],
   franchise: ['Part of a franchise', 'Standalone movie'],
@@ -181,6 +182,7 @@ function movieTraits(movie, trendingCutoff) {
   const details = movie.details
   const runtime = details?.runtime ?? 0
   traits['length:short'] = runtime ? (runtime < 100 ? 1 : 0) : 0.5
+  traits['length:under2h'] = runtime ? (runtime < 120 ? 1 : 0) : 0.5
   traits['length:long'] = runtime ? (runtime >= 140 ? 1 : 0) : 0.5
 
   const cert = details?.certification ?? ''

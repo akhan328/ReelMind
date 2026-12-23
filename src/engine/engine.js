@@ -385,16 +385,19 @@ export function applyAnswer(game, current, answerValue, recommendations = []) {
   if (question.fill === 'movie') {
     return applyLikeMovie(next, ref, answerValue, recommendations)
   }
-  return { ...next, profile: addToProfile(next.profile, question.traits, answerValue) }
+  // "Under 2 hours?": a No often just means "I don't mind", so it doesn't push toward long movies
+  const amount = question.hard === 'yes' ? Math.max(0, answerValue) : answerValue
+  return { ...next, profile: addToProfile(next.profile, question.traits, amount) }
 }
 
-// Hard questions: a plain Yes / No removes movies that don't fit ("hard": "no" = only a No does).
+// Hard questions: a plain Yes / No removes movies that don't fit ("hard": "no" = only a No does,
+// "yes" = only a Yes does).
 // Run this AFTER pulling more movies for the answer, so the safety net counts
 // them. Otherwise "Korean? Yes" with only 3 Korean movies in the pool would be
 // treated as a soft answer even though the refill just added 40 more.
 export function applyHardFilter(game, question, answerValue) {
   if (!question.hard || Math.abs(answerValue) !== 1) return game
-  if (question.hard === 'no' && answerValue > 0) return game
+  if (question.hard === (answerValue > 0 ? 'no' : 'yes')) return game
   const filtered = {
     ...game,
     hardFilters: [...game.hardFilters, { trait: mainTrait(question), wanted: answerValue > 0 }],
